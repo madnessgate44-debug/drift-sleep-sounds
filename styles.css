@@ -204,3 +204,30 @@ dialog ul{margin:0 0 16px;padding-left:18px;color:var(--muted);font-size:13.5px;
 
 .offline { font-size: 12px; opacity: .6; text-align: center; margin: 4px 0 0; min-height: 16px; }
 .offline.ok { color: #9fd4a8; opacity: .9; }
+
+/* story rows + reader */
+.ch-row { display: flex; align-items: center; border-top: 1px solid rgba(255,255,255,.06); }
+.ch-row .chapter { border-top: 0; flex: 1; min-width: 0; }
+.read { flex: none; background: rgba(240,200,144,.12); color: #f0c890; border: 1px solid rgba(240,200,144,.3); border-radius: 999px; font: inherit; font-size: 12px; padding: 5px 12px; cursor: pointer; margin: 0 2px; }
+.book.en .book-t { align-items: flex-start; }
+.book.en .chapter { text-align: left; }
+.lang-h { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; font-weight: 500; margin: 22px 2px 10px; }
+#reader { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #0a0c18; color: #e9e6f2; }
+#reader[hidden] { display: none; }
+.rd-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.rd-btn { background: rgba(255,255,255,.07); border: 0; color: inherit; font: inherit; font-size: 15px; min-width: 40px; height: 40px; border-radius: 12px; cursor: pointer; }
+.rd-title { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.rd-title b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-title span { font-size: 12px; opacity: .55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-body { --rfs: 26px; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 20px 120px; position: relative; scroll-behavior: auto; }
+.rd-body.ar { font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', 'Geeza Pro', 'Traditional Arabic', 'Noto Sans Arabic', 'Segoe UI', serif; font-size: var(--rfs); line-height: 2.25; text-align: justify; }
+.rd-body.en { font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif; font-size: var(--rfs); line-height: 1.7; }
+.rd-body p { margin: 0 0 1.1em; }
+.sn { border-radius: 6px; transition: background .25s, color .25s; cursor: pointer; }
+.sn.now { background: rgba(240,200,144,.16); color: #fff1d9; }
+.rd-load { opacity: .6; text-align: center; }
+.rd-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #0a0c18 60%, rgba(10,12,24,0)); }
+.rd-listen, .rd-follow { border: 0; font: inherit; font-size: 15px; border-radius: 999px; padding: 11px 26px; cursor: pointer; }
+.rd-listen { background: #f0c890; color: #1a1408; font-weight: 600; }
+.rd-follow { background: rgba(255,255,255,.12); color: inherit; }
+body.reading { overflow: hidden; }

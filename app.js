@@ -25,19 +25,82 @@ const SOUNDS = [
 
 
 const STORIES = [
-  { id: 'bidaya', title: 'البداية والنهاية', author: 'ابن كثير', chapters: [
-    { id: 'bidaya-ch1', t: 'مقدمة المؤلف', min: '19 min' },
-    { id: 'bidaya-ch2', t: 'خلق السماوات والأرض', min: '15 min' },
-    { id: 'bidaya-ch3', t: 'تابع خلق السماوات والأرض', min: '15 min' }
-  ]},
-  { id: 'tabari', title: 'تاريخ الرسل والملوك', author: 'الطبري', chapters: [
-    { id: 'tabari-ch1', t: 'مقدمة المؤلف', min: '16 min' },
-    { id: 'tabari-ch2', t: 'القول في الزمان', min: '14 min' }
-  ]},
-  { id: 'kamil', title: 'الكامل في التاريخ', author: 'ابن الأثير', chapters: [
-    { id: 'kamil-ch1', t: 'مقدمة المؤلف', min: '15 min' },
-    { id: 'kamil-ch2', t: 'ذكر ابتداء عمل التاريخ', min: '18 min' }
-  ]}
+ {
+  "id": "bidaya",
+  "lang": "ar",
+  "title": "البداية والنهاية",
+  "author": "ابن كثير",
+  "chapters": [
+   {
+    "t": "مقدمة المؤلف",
+    "min": "19 min"
+   },
+   {
+    "t": "خلق السماوات والأرض",
+    "min": "15 min"
+   },
+   {
+    "t": "تابع خلق السماوات والأرض",
+    "min": "15 min"
+   },
+   {
+    "t": "الجزء الرابع",
+    "min": "15 min"
+   },
+   {
+    "t": "الجزء الخامس",
+    "min": "16 min"
+   }
+  ]
+ },
+ {
+  "id": "tabari",
+  "lang": "ar",
+  "title": "تاريخ الرسل والملوك",
+  "author": "الطبري",
+  "chapters": [
+   {
+    "t": "مقدمة المؤلف",
+    "min": "16 min"
+   },
+   {
+    "t": "القول في الزمان",
+    "min": "14 min"
+   },
+   {
+    "t": "الجزء الثالث",
+    "min": "15 min"
+   },
+   {
+    "t": "الجزء الرابع",
+    "min": "16 min"
+   }
+  ]
+ },
+ {
+  "id": "kamil",
+  "lang": "ar",
+  "title": "الكامل في التاريخ",
+  "author": "ابن الأثير",
+  "chapters": [
+   {
+    "t": "مقدمة المؤلف",
+    "min": "15 min"
+   },
+   {
+    "t": "ذكر ابتداء عمل التاريخ",
+    "min": "18 min"
+   },
+   {
+    "t": "الجزء الثالث",
+    "min": "17 min"
+   },
+   {
+    "t": "الجزء الرابع",
+    "min": "16 min"
+   }
+  ]
+ }
 ];
 
 const PRESETS = [
@@ -119,6 +182,7 @@ function storyElGet() {
   el.preload = 'auto';
   el.crossOrigin = 'anonymous';
   el.addEventListener('ended', onStoryEnded);
+  el.addEventListener('timeupdate', onStoryTime);
   storyEl = el;
   if (IOS) {
     const c = audioContext();
@@ -450,6 +514,7 @@ function render() {
     pill.classList.toggle('on', Number(pill.dataset.min) === state.timerMin);
   });
 
+  if (reader.el && !reader.el.hidden) readerButtons();
   document.querySelectorAll('.chapter').forEach(row => {
     const on = !!(state.story && state.story.book === row.dataset.book &&
                   state.story.ch === Number(row.dataset.ch));
@@ -459,6 +524,164 @@ function render() {
 
   renderStatus();
   renderPlayBtn();
+}
+
+
+/* ---------------------------------------------------------------- reader */
+
+const reader = { el: null, book: null, ch: 0, spans: [], cum: [], total: 0, follow: true, cur: -1, rfs: 0 };
+
+function readerBuild() {
+  if (reader.el) return;
+  const el = document.createElement('div');
+  el.id = 'reader';
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="rd-bar">
+      <button class="rd-btn" id="rdClose" aria-label="Close reader">&#x2715;</button>
+      <div class="rd-title"><b id="rdTitle"></b><span id="rdSub"></span></div>
+      <button class="rd-btn" id="rdSmaller" aria-label="Smaller text">A&minus;</button>
+      <button class="rd-btn" id="rdBigger" aria-label="Larger text">A+</button>
+    </div>
+    <div class="rd-body" id="rdBody"></div>
+    <div class="rd-foot">
+      <button class="rd-listen" id="rdListen">Listen</button>
+      <button class="rd-follow" id="rdFollow" hidden>Follow voice</button>
+    </div>`;
+  document.body.appendChild(el);
+  reader.el = el;
+  $('#rdClose').addEventListener('click', closeReader);
+  $('#rdSmaller').addEventListener('click', () => readerFont(-2));
+  $('#rdBigger').addEventListener('click', () => readerFont(2));
+  $('#rdListen').addEventListener('click', () => {
+    if (reader.book) toggleStory(reader.book, reader.ch);
+    readerButtons();
+  });
+  $('#rdFollow').addEventListener('click', () => { reader.follow = true; readerButtons(); reader.cur = -1; onStoryTime(); });
+  const body = $('#rdBody');
+  const off = () => { if (state.story) { reader.follow = false; readerButtons(); } };
+  body.addEventListener('touchmove', off, { passive: true });
+  body.addEventListener('wheel', off, { passive: true });
+}
+
+function readerFont(delta) {
+  reader.rfs = Math.max(16, Math.min(46, reader.rfs + delta));
+  $('#rdBody').style.setProperty('--rfs', reader.rfs + 'px');
+  try { localStorage.setItem('drift.rfs', String(reader.rfs)); } catch (e) {}
+}
+
+function readerButtons() {
+  const same = state.story && state.story.book === reader.book && state.story.ch === reader.ch && state.playing;
+  const b = STORIES.find(x => x.id === reader.book);
+  const ar = b && b.lang === 'ar';
+  $('#rdListen').textContent = same ? (ar ? 'إيقاف' : 'Stop') : (ar ? 'استماع' : 'Listen');
+  $('#rdFollow').hidden = !(same && !reader.follow);
+  $('#rdFollow').textContent = ar ? 'تابع الصوت' : 'Follow voice';
+}
+
+function splitSentences(p) {
+  const out = [];
+  let cur = '';
+  p.split(/(?<=[.!?؟:،;])\s+/).forEach(s => {
+    if ((cur + ' ' + s).length > 260 && cur) { out.push(cur); cur = s; }
+    else cur = cur ? cur + ' ' + s : s;
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function openReader(bookId, chIdx) {
+  readerBuild();
+  const b = STORIES.find(x => x.id === bookId);
+  const c = b.chapters[chIdx];
+  reader.book = bookId; reader.ch = chIdx; reader.cur = -1; reader.follow = true;
+  const ar = b.lang === 'ar';
+  const body = $('#rdBody');
+  body.dir = ar ? 'rtl' : 'ltr';
+  body.className = 'rd-body ' + b.lang;
+  let saved = 0;
+  try { saved = parseInt(localStorage.getItem('drift.rfs'), 10); } catch (e) {}
+  reader.rfs = saved || (ar ? 28 : 21);
+  body.style.setProperty('--rfs', reader.rfs + 'px');
+  $('#rdTitle').textContent = b.title;
+  $('#rdSub').textContent = c.t;
+  body.innerHTML = '<p class="rd-load">…</p>';
+  reader.el.hidden = false;
+  document.body.classList.add('reading');
+  readerButtons();
+  let text = '';
+  try {
+    const res = await fetch(`tx-${bookId}-ch${chIdx + 1}.txt`);
+    text = await res.text();
+  } catch (e) {
+    body.innerHTML = '<p class="rd-load">Text not available offline yet. Open the app online once.</p>';
+    return;
+  }
+  const paras = text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  reader.spans = [];
+  body.innerHTML = '';
+  paras.forEach(p => {
+    const para = document.createElement('p');
+    splitSentences(p).forEach(s => {
+      const sp = document.createElement('span');
+      sp.className = 'sn';
+      sp.textContent = s + ' ';
+      sp.addEventListener('click', () => seekTo(sp));
+      para.appendChild(sp);
+      reader.spans.push(sp);
+    });
+    body.appendChild(para);
+  });
+  let acc = 0;
+  reader.cum = reader.spans.map(sp => (acc += sp.textContent.length));
+  reader.total = acc;
+  let pos = 0;
+  try { pos = parseFloat(localStorage.getItem(`drift.pos.${bookId}.${chIdx}`)) || 0; } catch (e) {}
+  const playingHere = state.story && state.story.book === bookId && state.story.ch === chIdx;
+  if (!playingHere && pos > 0) body.scrollTop = pos * body.scrollHeight;
+  else if (playingHere) onStoryTime();
+}
+
+function closeReader() {
+  if (!reader.el) return;
+  const body = $('#rdBody');
+  try {
+    if (body.scrollHeight) localStorage.setItem(`drift.pos.${reader.book}.${reader.ch}`, String(body.scrollTop / body.scrollHeight));
+  } catch (e) {}
+  reader.el.hidden = true;
+  document.body.classList.remove('reading');
+}
+
+function seekTo(sp) {
+  const same = state.story && state.story.book === reader.book && state.story.ch === reader.ch;
+  if (!same || !storyEl || !storyEl.duration) return;
+  const i = reader.spans.indexOf(sp);
+  const before = i > 0 ? reader.cum[i - 1] : 0;
+  storyEl.currentTime = (before / reader.total) * storyEl.duration;
+  reader.follow = true;
+  reader.cur = -1;
+  readerButtons();
+  onStoryTime();
+}
+
+function onStoryTime() {
+  if (!reader.el || reader.el.hidden || !state.story) return;
+  if (state.story.book !== reader.book || state.story.ch !== reader.ch) return;
+  readerButtons();
+  if (!storyEl || !storyEl.duration || !reader.spans.length) return;
+  const target = (storyEl.currentTime / storyEl.duration) * reader.total;
+  let i = reader.cum.findIndex(v => v >= target);
+  if (i < 0) i = reader.spans.length - 1;
+  if (i === reader.cur) return;
+  if (reader.cur >= 0 && reader.spans[reader.cur]) reader.spans[reader.cur].classList.remove('now');
+  reader.cur = i;
+  const sp = reader.spans[i];
+  sp.classList.add('now');
+  if (reader.follow) {
+    const body = $('#rdBody');
+    const y = sp.offsetTop - body.clientHeight * 0.35;
+    body.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
 }
 
 function buildUI() {
@@ -471,22 +694,32 @@ function buildUI() {
       <input type="range" min="0" max="100" value="${Math.round(s.vol * 100)}" aria-label="${s.name} volume">
     </button>`).join('');
 
-  $('#stories').innerHTML = STORIES.map(b => `
-    <div class="book">
-      <div class="book-head" dir="rtl">
+  const bookHtml = b => `
+    <div class="book ${b.lang}">
+      <div class="book-head" dir="${b.lang === 'ar' ? 'rtl' : 'ltr'}">
         <svg class="book-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 18.5V5.5M20 18.5H6.5A2.5 2.5 0 0 0 4 21" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
         <div class="book-t"><b>${b.title}</b><span>${b.author}</span></div>
       </div>
       ${b.chapters.map((c, i) => `
-      <button class="chapter" data-book="${b.id}" data-ch="${i}" aria-pressed="false" dir="rtl">
-        <span class="ch-dot"></span>
-        <span class="ch-name">${c.t}</span>
-        <span class="ch-min">${c.min}</span>
-      </button>`).join('')}
-    </div>`).join('');
+      <div class="ch-row" dir="${b.lang === 'ar' ? 'rtl' : 'ltr'}">
+        <button class="chapter" data-book="${b.id}" data-ch="${i}" aria-pressed="false">
+          <span class="ch-dot"></span>
+          <span class="ch-name">${c.t}</span>
+          <span class="ch-min">${c.min}</span>
+        </button>
+        <button class="read" data-book="${b.id}" data-ch="${i}" aria-label="Read">${b.lang === 'ar' ? 'قراءة' : 'Read'}</button>
+      </div>`).join('')}
+    </div>`;
+  const arBooks = STORIES.filter(b => b.lang === 'ar');
+  const enBooks = STORIES.filter(b => b.lang === 'en');
+  $('#stories').innerHTML = arBooks.map(bookHtml).join('') +
+    (enBooks.length ? '<h3 class="lang-h">English stories</h3>' + enBooks.map(bookHtml).join('') : '');
 
   document.querySelectorAll('.chapter').forEach(row => {
     row.addEventListener('click', () => toggleStory(row.dataset.book, Number(row.dataset.ch)));
+  });
+  document.querySelectorAll('.read').forEach(btn => {
+    btn.addEventListener('click', () => openReader(btn.dataset.book, Number(btn.dataset.ch)));
   });
 
   $('#presets').innerHTML = PRESETS.map(p =>
@@ -631,6 +864,13 @@ applyVolumes();
 updateMediaSession();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let refreshed = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshed || state.playing) return;
+    refreshed = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     navigator.serviceWorker.ready.then(reg => {

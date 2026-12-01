@@ -1,4 +1,4 @@
-const CACHE = 'drift-v8';
+const CACHE = 'drift-v9';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png',
@@ -7,14 +7,14 @@ const SHELL = [
 const SOUNDS = ['rain','storm','ocean','brown','pink','white','fan','plane','fire','night',
   'wind','river','waterfall','purr','heartbeat','train','dryer','laundry']
   .map(id => `s-${id}.opus`);
-const STORIES = ['bidaya-ch1','bidaya-ch2','bidaya-ch3','tabari-ch1','tabari-ch2','kamil-ch1','kamil-ch2']
-  .map(id => `st-${id}.opus`);
+const STORIES = ["st-bidaya-ch1.opus", "st-bidaya-ch2.opus", "st-bidaya-ch3.opus", "st-bidaya-ch4.opus", "st-bidaya-ch5.opus", "st-kamil-ch1.opus", "st-kamil-ch2.opus", "st-kamil-ch3.opus", "st-kamil-ch4.opus", "st-tabari-ch1.opus", "st-tabari-ch2.opus", "st-tabari-ch3.opus", "st-tabari-ch4.opus"];
+const TEXTS = ["tx-bidaya-ch1.txt", "tx-bidaya-ch2.txt", "tx-bidaya-ch3.txt", "tx-bidaya-ch4.txt", "tx-bidaya-ch5.txt", "tx-kamil-ch1.txt", "tx-kamil-ch2.txt", "tx-kamil-ch3.txt", "tx-kamil-ch4.txt", "tx-tabari-ch1.txt", "tx-tabari-ch2.txt", "tx-tabari-ch3.txt", "tx-tabari-ch4.txt"];
 
 // Shell + all 18 sounds (about 3 MB) are cached at install. Stories (about 27 MB)
 // are downloaded in the background right after, with progress sent to the page.
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(SHELL.concat(SOUNDS))).then(() => self.skipWaiting())
+    caches.open(CACHE).then(c => c.addAll(SHELL.concat(SOUNDS, TEXTS))).then(() => self.skipWaiting())
   );
 });
 
@@ -82,6 +82,18 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
 
   e.respondWith((async () => {
+    const isShell = url.pathname.endsWith('/') || /\.(html|js|css|webmanifest|txt)$/.test(url.pathname);
+    if (isShell) {
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok) {
+          const key = url.pathname.endsWith('/') ? './' : url.pathname.split('/').pop();
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(key, copy));
+        }
+        return res;
+      } catch (err) { /* offline: fall through to cache */ }
+    }
     const hit = await caches.match(url.pathname.endsWith('/') ? './' : req, { ignoreSearch: true });
     if (hit) {
       return req.headers.has('range') ? rangeFromCache(req, hit) : hit;
