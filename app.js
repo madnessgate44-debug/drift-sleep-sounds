@@ -12,7 +12,15 @@ const SOUNDS = [
   { id: 'fan',   name: 'Fan',         vol: 0.7 },
   { id: 'plane', name: 'Airplane',    vol: 0.66 },
   { id: 'fire',  name: 'Campfire',    vol: 0.7 },
-  { id: 'night', name: 'Night',       vol: 0.72 }
+  { id: 'night', name: 'Night',       vol: 0.72 },
+  { id: 'wind',      name: 'Wind',            vol: 0.66 },
+  { id: 'river',     name: 'River',           vol: 0.7 },
+  { id: 'waterfall', name: 'Waterfall',       vol: 0.72 },
+  { id: 'purr',      name: 'Cat purr',        vol: 0.74 },
+  { id: 'heartbeat', name: 'Heartbeat',       vol: 0.72 },
+  { id: 'train',     name: 'Train',           vol: 0.68 },
+  { id: 'dryer',     name: 'Hair dryer',      vol: 0.6 },
+  { id: 'laundry',   name: 'Washing machine', vol: 0.68 }
 ];
 
 const PRESETS = [

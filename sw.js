@@ -1,4 +1,4 @@
-const CACHE = 'drift-v4';
+const CACHE = 'drift-v5';
 const SHELL = [
   './',
   'index.html',
