@@ -1,4 +1,4 @@
-const CACHE = 'drift-v5';
+const CACHE = 'drift-v6';
 const SHELL = [
   './',
   'index.html',
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
     caches.match(req, { ignoreSearch: true }).then(hit => {
       if (hit) return hit;
       return fetch(req).then(res => {
-        if (res.ok && (/\/s-[a-z]+\.opus$/.test(req.url) || SHELL.some(s => req.url.endsWith(s)))) {
+        if (res.ok && (/\/s(?:t)?-[a-z0-9-]+\.opus$/.test(req.url) || SHELL.some(s => req.url.endsWith(s)))) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy));
         }

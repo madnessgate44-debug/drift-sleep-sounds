@@ -186,3 +186,18 @@ dialog ul{margin:0 0 16px;padding-left:18px;color:var(--muted);font-size:13.5px;
   body.playing .rings i{animation:none}
   *{transition:none!important}
 }
+
+/* sleep stories */
+.stories .sec-head .hint { color: var(--dim, #8b87a0); font-size: 12px; }
+.book { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 18px; padding: 14px 14px 10px; margin-bottom: 12px; }
+.book-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.book-ico { width: 20px; height: 20px; color: #d9b98c; flex: none; }
+.book-t { display: flex; flex-direction: column; align-items: flex-start; }
+.book-t b { font-size: 15px; font-weight: 600; }
+.book-t span { font-size: 12px; opacity: .6; }
+.chapter { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.06); color: inherit; font: inherit; padding: 11px 4px; cursor: pointer; text-align: right; }
+.chapter .ch-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.18); flex: none; transition: background .2s; }
+.chapter .ch-name { flex: 1; font-size: 14px; }
+.chapter .ch-min { font-size: 11px; opacity: .5; direction: ltr; }
+.chapter.on .ch-dot { background: #f0c890; box-shadow: 0 0 8px rgba(240,200,144,.7); }
+.chapter.on .ch-name { color: #f0c890; }

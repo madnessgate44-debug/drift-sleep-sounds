@@ -23,6 +23,23 @@ const SOUNDS = [
   { id: 'laundry',   name: 'Washing machine', vol: 0.68 }
 ];
 
+
+const STORIES = [
+  { id: 'bidaya', title: 'البداية والنهاية', author: 'ابن كثير', chapters: [
+    { id: 'bidaya-ch1', t: 'مقدمة المؤلف', min: '19 min' },
+    { id: 'bidaya-ch2', t: 'خلق السماوات والأرض', min: '15 min' },
+    { id: 'bidaya-ch3', t: 'تابع خلق السماوات والأرض', min: '15 min' }
+  ]},
+  { id: 'tabari', title: 'تاريخ الرسل والملوك', author: 'الطبري', chapters: [
+    { id: 'tabari-ch1', t: 'مقدمة المؤلف', min: '16 min' },
+    { id: 'tabari-ch2', t: 'القول في الزمان', min: '14 min' }
+  ]},
+  { id: 'kamil', title: 'الكامل في التاريخ', author: 'ابن الأثير', chapters: [
+    { id: 'kamil-ch1', t: 'مقدمة المؤلف', min: '15 min' },
+    { id: 'kamil-ch2', t: 'ذكر ابتداء عمل التاريخ', min: '18 min' }
+  ]}
+];
+
 const PRESETS = [
   { id: 'deep',   name: 'Deep Sleep',  mix: { brown: 0.8, rain: 0.42 } },
   { id: 'rainy',  name: 'Rainy Night', mix: { rain: 0.75, storm: 0.34 } },
@@ -43,7 +60,8 @@ const state = {
   timerMin: 0,
   endsAt: 0,
   fade: 1,
-  started: false
+  started: false,
+  story: null       // { book: 'bidaya', ch: 0 }
 };
 
 const audio = {};
@@ -88,6 +106,96 @@ function layer(id) {
   return el;
 }
 
+
+/* ---------------------------------------------------------------- story */
+
+let storyEl = null;
+let storyGain = null;
+
+function storyElGet() {
+  if (storyEl) return storyEl;
+  const el = new Audio();
+  el.loop = false;
+  el.preload = 'auto';
+  el.crossOrigin = 'anonymous';
+  el.addEventListener('ended', onStoryEnded);
+  storyEl = el;
+  if (IOS) {
+    const c = audioContext();
+    if (c) {
+      try {
+        const src = c.createMediaElementSource(el);
+        const g = c.createGain();
+        g.gain.value = 0;
+        src.connect(g).connect(c.destination);
+        storyGain = g;
+      } catch (e) { /* fall back to element volume */ }
+    }
+  }
+  return el;
+}
+
+function storyBook() {
+  return state.story ? STORIES.find(b => b.id === state.story.book) : null;
+}
+
+function storyChapter() {
+  const b = storyBook();
+  return b ? b.chapters[state.story.ch] : null;
+}
+
+const STORY_VOL = 0.9;
+
+function storyEffective() {
+  return Math.max(0, Math.min(1, STORY_VOL * state.master * state.fade));
+}
+
+function playStory(bookId, chIdx) {
+  const el = storyElGet();
+  el.src = `st-${bookId}-ch${chIdx + 1}.opus`;
+  el.currentTime = 0;
+  state.story = { book: bookId, ch: chIdx };
+  applyVolumes();
+  const p = el.play();
+  if (p && p.catch) p.catch(() => {});
+  state.playing = true;
+  state.started = true;
+  document.body.classList.add('playing');
+  startTicker();
+  updateMediaSession();
+  render();
+}
+
+function stopStory() {
+  if (storyEl) {
+    storyEl.pause();
+    storyEl.currentTime = 0;
+  }
+  state.story = null;
+}
+
+function onStoryEnded() {
+  if (!state.story) return;
+  const b = storyBook();
+  if (b && state.story.ch + 1 < b.chapters.length && state.playing) {
+    playStory(b.id, state.story.ch + 1);
+  } else {
+    stopStory();
+    if (!activeIds().length) pause();
+    else render();
+  }
+}
+
+function toggleStory(bookId, chIdx) {
+  if (state.story && state.story.book === bookId && state.story.ch === chIdx) {
+    stopStory();
+    if (!activeIds().length && state.playing) pause();
+    else render();
+    return;
+  }
+  playStory(bookId, chIdx);
+}
+
 function effective(id) {
   const lv = state.layers[id] || 0;
   return Math.max(0, Math.min(1, lv * state.master * state.fade));
@@ -99,6 +207,10 @@ function applyVolumes() {
     const g = gainNodes[id];
     if (g) g.gain.value = v;
     else audio[id].volume = v;
+  }  if (storyEl) {
+    const v = state.story ? storyEffective() : 0;
+    if (storyGain) storyGain.gain.value = v;
+    else storyEl.volume = v;
   }
 }
 
@@ -107,6 +219,8 @@ function activeIds() {
 }
 
 function mixTitle() {
+  const b = storyBook();
+  if (b) return b.title;
   const ids = activeIds();
   if (!ids.length) return 'Pick your mix';
   const preset = PRESETS.find(p => p.id === state.presetId);
@@ -118,6 +232,13 @@ function mixTitle() {
 }
 
 function mixSubtitle() {
+  const b = storyBook();
+  const c = storyChapter();
+  if (b && c) {
+    const base = b.author + ' · ' + c.t;
+    const ids2 = activeIds();
+    return ids2.length ? base + ` · ${ids2.length} sound${ids2.length > 1 ? 's' : ''}` : base;
+  }
   const ids = activeIds();
   if (!ids.length) return 'sleep sounds';
   if (ids.length === 1) return '1 sound layered';
@@ -128,6 +249,20 @@ function mixSubtitle() {
 
 function play() {
   const ids = activeIds();
+  if (!ids.length && state.story) {
+    const el = storyElGet();
+    const p = el.play();
+    if (p && p.catch) p.catch(() => {});
+    state.playing = true;
+    state.started = true;
+    document.body.classList.add('playing');
+    applyVolumes();
+    updateMediaSession();
+    startTicker();
+    renderStatus();
+    renderPlayBtn();
+    return;
+  }
   if (!ids.length) {
     state.layers[SOUNDS[0].id] = SOUNDS[0].vol;
     render();
@@ -138,6 +273,11 @@ function play() {
     const p = el.play();
     if (p && p.catch) p.catch(() => {});
   });
+  if (state.story) {
+    const se = storyElGet();
+    const sp = se.play();
+    if (sp && sp.catch) sp.catch(() => {});
+  }
   state.playing = true;
   state.started = true;
   document.body.classList.add('playing');
@@ -150,6 +290,7 @@ function play() {
 
 function pause() {
   Object.values(audio).forEach(el => el.pause());
+  if (storyEl) storyEl.pause();
   state.playing = false;
   document.body.classList.remove('playing');
   updateMediaSession();
@@ -256,8 +397,8 @@ function stopTicker() {
 
 function renderStatus() {
   const el = $('#statusText');
-  if (!activeIds().length) {
-    el.textContent = 'Tap a sound to begin';
+  if (!activeIds().length && !state.story) {
+    el.textContent = 'Tap a sound or a story';
     return;
   }
   if (!state.playing) {
@@ -303,6 +444,13 @@ function render() {
     pill.classList.toggle('on', Number(pill.dataset.min) === state.timerMin);
   });
 
+  document.querySelectorAll('.chapter').forEach(row => {
+    const on = !!(state.story && state.story.book === row.dataset.book &&
+                  state.story.ch === Number(row.dataset.ch));
+    row.classList.toggle('on', on);
+    row.setAttribute('aria-pressed', String(on));
+  });
+
   renderStatus();
   renderPlayBtn();
 }
@@ -316,6 +464,24 @@ function buildUI() {
       <span class="name">${s.name}</span>
       <input type="range" min="0" max="100" value="${Math.round(s.vol * 100)}" aria-label="${s.name} volume">
     </button>`).join('');
+
+  $('#stories').innerHTML = STORIES.map(b => `
+    <div class="book">
+      <div class="book-head" dir="rtl">
+        <svg class="book-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 18.5V5.5M20 18.5H6.5A2.5 2.5 0 0 0 4 21" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <div class="book-t"><b>${b.title}</b><span>${b.author}</span></div>
+      </div>
+      ${b.chapters.map((c, i) => `
+      <button class="chapter" data-book="${b.id}" data-ch="${i}" aria-pressed="false" dir="rtl">
+        <span class="ch-dot"></span>
+        <span class="ch-name">${c.t}</span>
+        <span class="ch-min">${c.min}</span>
+      </button>`).join('')}
+    </div>`).join('');
+
+  document.querySelectorAll('.chapter').forEach(row => {
+    row.addEventListener('click', () => toggleStory(row.dataset.book, Number(row.dataset.ch)));
+  });
 
   $('#presets').innerHTML = PRESETS.map(p =>
     `<button class="chip" data-preset="${p.id}">${p.name}</button>`).join('');
