@@ -158,9 +158,15 @@ function playStory(bookId, chIdx) {
   applyVolumes();
   const p = el.play();
   if (p && p.catch) p.catch(() => {});
+  activeIds().forEach(id => {
+    const le = layer(id);
+    const lp = le.play();
+    if (lp && lp.catch) lp.catch(() => {});
+  });
   state.playing = true;
   state.started = true;
   document.body.classList.add('playing');
+  applyVolumes();
   startTicker();
   updateMediaSession();
   render();
@@ -627,5 +633,24 @@ updateMediaSession();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.ready.then(reg => {
+      if (reg.active) reg.active.postMessage({ type: 'sync' });
+    });
+  });
+  navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev.data;
+    if (!d || d.type !== 'offline') return;
+    const el = document.getElementById('offline');
+    if (!el) return;
+    if (d.done >= d.total) {
+      el.textContent = 'Everything is saved on this device. Works without internet.';
+      el.className = 'offline ok';
+    } else if (d.busy) {
+      el.textContent = `Saving stories for offline: ${d.done} of ${d.total}`;
+      el.className = 'offline';
+    } else {
+      el.textContent = `Saved ${d.done} of ${d.total} stories. Open the app online to finish.`;
+      el.className = 'offline';
+    }
   });
 }

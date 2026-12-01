@@ -201,3 +201,6 @@ dialog ul{margin:0 0 16px;padding-left:18px;color:var(--muted);font-size:13.5px;
 .chapter .ch-min { font-size: 11px; opacity: .5; direction: ltr; }
 .chapter.on .ch-dot { background: #f0c890; box-shadow: 0 0 8px rgba(240,200,144,.7); }
 .chapter.on .ch-name { color: #f0c890; }
+
+.offline { font-size: 12px; opacity: .6; text-align: center; margin: 4px 0 0; min-height: 16px; }
+.offline.ok { color: #9fd4a8; opacity: .9; }

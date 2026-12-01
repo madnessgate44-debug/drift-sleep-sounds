@@ -20,7 +20,9 @@ Open the link on your phone and use "Add to Home Screen" to install it like an a
 
 ## Offline
 
-A service worker caches the app and each sound or story the first time it plays, so it works without a connection afterwards. Caching is implemented but I have not run a full airplane-mode test on a real phone. Play a sound once while online before relying on it offline.
+Drift needs no internet once it has loaded one time. On the first visit it saves the app and all 18 sounds (about 3 MB), then downloads the 7 story chapters in the background (about 27 MB) with a progress line under the stories. When the line says "Everything is saved on this device", you can turn off Wi-Fi and data and everything plays.
+
+Tested: service worker active, server stopped, page reloaded, a sound and a story chapter played together with no connection. Chrome (headless) only; not yet tried on a real phone in airplane mode. On iPhone, add it to the Home Screen so the system keeps the saved files.
 
 ## Sources and licenses
 
