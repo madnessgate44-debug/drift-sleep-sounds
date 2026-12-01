@@ -100,6 +100,54 @@ const STORIES = [
     "min": "16 min"
    }
   ]
+ },
+ {
+  "id": "en-wind",
+  "lang": "en",
+  "title": "The Wind in the Willows",
+  "author": "Kenneth Grahame",
+  "chapters": [
+   {
+    "t": "The River Bank, part 1",
+    "min": "13 min"
+   },
+   {
+    "t": "The River Bank, part 2",
+    "min": "14 min"
+   }
+  ]
+ },
+ {
+  "id": "en-med",
+  "lang": "en",
+  "title": "Meditations",
+  "author": "Marcus Aurelius",
+  "chapters": [
+   {
+    "t": "Book Two, part 1",
+    "min": "13 min"
+   },
+   {
+    "t": "Book Two, part 2",
+    "min": "15 min"
+   }
+  ]
+ },
+ {
+  "id": "en-alice",
+  "lang": "en",
+  "title": "Alice's Adventures in Wonderland",
+  "author": "Lewis Carroll",
+  "chapters": [
+   {
+    "t": "Down the Rabbit-Hole, part 1",
+    "min": "13 min"
+   },
+   {
+    "t": "Down the Rabbit-Hole, part 2",
+    "min": "13 min"
+   }
+  ]
  }
 ];
 

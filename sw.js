@@ -1,4 +1,4 @@
-const CACHE = 'drift-v9';
+const CACHE = 'drift-v10';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png',
@@ -7,8 +7,8 @@ const SHELL = [
 const SOUNDS = ['rain','storm','ocean','brown','pink','white','fan','plane','fire','night',
   'wind','river','waterfall','purr','heartbeat','train','dryer','laundry']
   .map(id => `s-${id}.opus`);
-const STORIES = ["st-bidaya-ch1.opus", "st-bidaya-ch2.opus", "st-bidaya-ch3.opus", "st-bidaya-ch4.opus", "st-bidaya-ch5.opus", "st-kamil-ch1.opus", "st-kamil-ch2.opus", "st-kamil-ch3.opus", "st-kamil-ch4.opus", "st-tabari-ch1.opus", "st-tabari-ch2.opus", "st-tabari-ch3.opus", "st-tabari-ch4.opus"];
-const TEXTS = ["tx-bidaya-ch1.txt", "tx-bidaya-ch2.txt", "tx-bidaya-ch3.txt", "tx-bidaya-ch4.txt", "tx-bidaya-ch5.txt", "tx-kamil-ch1.txt", "tx-kamil-ch2.txt", "tx-kamil-ch3.txt", "tx-kamil-ch4.txt", "tx-tabari-ch1.txt", "tx-tabari-ch2.txt", "tx-tabari-ch3.txt", "tx-tabari-ch4.txt"];
+const STORIES = ["st-bidaya-ch1.opus", "st-bidaya-ch2.opus", "st-bidaya-ch3.opus", "st-bidaya-ch4.opus", "st-bidaya-ch5.opus", "st-kamil-ch1.opus", "st-kamil-ch2.opus", "st-kamil-ch3.opus", "st-kamil-ch4.opus", "st-tabari-ch1.opus", "st-tabari-ch2.opus", "st-tabari-ch3.opus", "st-tabari-ch4.opus", "st-en-wind-ch1.opus", "st-en-wind-ch2.opus", "st-en-med-ch1.opus", "st-en-med-ch2.opus", "st-en-alice-ch1.opus", "st-en-alice-ch2.opus"];
+const TEXTS = ["tx-bidaya-ch1.txt", "tx-bidaya-ch2.txt", "tx-bidaya-ch3.txt", "tx-bidaya-ch4.txt", "tx-bidaya-ch5.txt", "tx-kamil-ch1.txt", "tx-kamil-ch2.txt", "tx-kamil-ch3.txt", "tx-kamil-ch4.txt", "tx-tabari-ch1.txt", "tx-tabari-ch2.txt", "tx-tabari-ch3.txt", "tx-tabari-ch4.txt", "tx-en-wind-ch1.txt", "tx-en-wind-ch2.txt", "tx-en-med-ch1.txt", "tx-en-med-ch2.txt", "tx-en-alice-ch1.txt", "tx-en-alice-ch2.txt"];
 
 // Shell + all 18 sounds (about 3 MB) are cached at install. Stories (about 27 MB)
 // are downloaded in the background right after, with progress sent to the page.
